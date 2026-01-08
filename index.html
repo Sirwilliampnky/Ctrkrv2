@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f0f1a">
+  <title>Concussion Symptom Tracker v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       CSS RESET & VARIABLES
+       ============================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      /* Dark theme with purple/blue accent */
+      --bg-base: #0f0f1a;
+      --bg-elevated: #1a1a2e;
+      --bg-card: #252542;
+      --bg-card-hover: #2f2f52;
+      --bg-input: #1e1e35;
+      
+      --text-primary: #ffffff;
+      --text-secondary: #a8a8c0;
+      --text-muted: #6b6b85;
+      
+      --accent-primary: #8b5cf6;
+      --accent-secondary: #a78bfa;
+      --accent-glow: rgba(139, 92, 246, 0.3);
+      
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      
+      /* Severity gradient */
+      --sev-0: #10b981;
+      --sev-1: #34d399;
+      --sev-2: #6ee7b7;
+      --sev-3: #fcd34d;
+      --sev-4: #fbbf24;
+      --sev-5: #f59e0b;
+      --sev-6: #fb923c;
+      --sev-7: #f97316;
+      --sev-8: #ef4444;
+      --sev-9: #dc2626;
+      --sev-10: #b91c1c;
+      
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-full: 9999px;
+      
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.4);
+      --shadow-glow: 0 0 30px var(--accent-glow);
+      
+      --transition: 200ms ease;
+      
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* ============================================
+       APP STRUCTURE
+       ============================================ */
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      position: relative;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: screenIn 300ms ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    .header {
+      padding: 16px 20px;
+      background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-base) 100%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      flex: 1;
+    }
+
+    .header-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: none;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-card-hover);
+      transform: scale(1.05);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.95);
+    }
+
+    .btn-back {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: none;
+      color: var(--text-primary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-back:hover {
+      background: var(--bg-card-hover);
+    }
+
+    /* ============================================
+       HOME SCREEN
+       ============================================ */
+    .home-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .section-icon {
+      font-size: 1.25rem;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+
+    /* Symptom Grid */
+    .symptom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .symptom-card {
+      background: linear-gradient(145deg, var(--bg-card) 0%, var(--bg-elevated) 100%);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .symptom-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent-primary) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .symptom-card:hover::before {
+      opacity: 0.1;
+    }
+
+    .symptom-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(139, 92, 246, 0.3);
+    }
+
+    .symptom-card:active {
+      transform: scale(0.98);
+    }
+
+    .symptom-card.has-entry::after {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 20px;
+      height: 20px;
+      background: var(--success);
+      border-radius: var(--radius-full);
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .symptom-emoji {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      display: block;
+      position: relative;
+      z-index: 1;
+    }
+
+    .symptom-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Recent Entries */
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .recent-entry {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .recent-emoji {
+      font-size: 1.75rem;
+    }
+
+    .recent-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .recent-symptom {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recent-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .recent-score {
+      font-size: 1.1rem;
+      font-weight: 700;
+      min-width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      color: #000;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 3.5rem;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-text {
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    .home-footer {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .btn-small {
+      padding: 10px 16px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--bg-card);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-small:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    /* ============================================
+       DETAIL SCREEN
+       ============================================ */
+    .detail-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Script Card */
+    .script-card {
+      background: linear-gradient(135deg, var(--bg-card) 0%, rgba(139, 92, 246, 0.1) 100%);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border-left: 4px solid var(--accent-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .script-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--accent-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .script-text {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text-primary);
+    }
+
+    /* Score Section */
+    .score-section {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .score-display {
+      font-size: 5rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: color var(--transition);
+      text-shadow: 0 0 40px currentColor;
+    }
+
+    .severity-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      color: #000;
+    }
+
+    .score-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-height: 1.5em;
+    }
+
+    /* Score Buttons */
+    .score-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .score-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .score-btn {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+      color: #000;
+      position: relative;
+    }
+
+    .score-btn:hover {
+      transform: scale(1.1);
+      z-index: 1;
+    }
+
+    .score-btn:active {
+      transform: scale(0.95);
+    }
+
+    .score-btn.selected {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 3px var(--text-primary), var(--shadow-md);
+      z-index: 2;
+    }
+
+    /* Definition Card */
+    .definition-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .definition-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .def-score {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .def-meta {
+      flex: 1;
+    }
+
+    .def-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .def-analogy {
+      font-size: 0.85rem;
+      color: var(--accent-secondary);
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    .def-descriptions {
+      list-style: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .def-descriptions li {
+      padding: 6px 0 6px 20px;
+      position: relative;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .def-descriptions li::before {
+      content: '→';
+      position: absolute;
+      left: 0;
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+
+    .def-placeholder {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 20px;
+    }
+
+    .def-placeholder-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    /* Follow-up Question */
+    .followup-section {
+      background: var(--bg-input);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .followup-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .followup-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .followup-btn {
+      padding: 8px 14px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-full);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .followup-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
+
+    .followup-btn.selected {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #fff;
+    }
+
+    /* Notes */
+    .notes-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .notes-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .notes-input {
+      background: var(--bg-input);
+      border: 2px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: none;
+      min-height: 80px;
+      transition: border-color var(--transition);
+    }
+
+    .notes-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+    }
+
+    .notes-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Action Buttons */
+    .action-bar {
+      display: flex;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--bg-elevated);
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .btn {
+      flex: 1;
+      padding: 16px;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, #7c3aed 100%);
+      color: white;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 30px var(--accent-glow);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+    }
+
+    /* ============================================
+       TOAST
+       ============================================ */
+    .toast-container {
+      position: fixed;
+      bottom: calc(100px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--success);
+      color: white;
+      padding: 14px 24px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: var(--shadow-md);
+      animation: toastIn 300ms ease, toastOut 300ms ease 2200ms forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-20px) scale(0.9); }
+    }
+
+    /* ============================================
+       MODALS
+       ============================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-elevated);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      max-width: 360px;
+      width: 100%;
+      animation: modalIn 300ms ease;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-icon {
+      font-size: 3rem;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .modal-text {
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      text-align: center;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Quick Reference */
+    .quick-ref {
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 8px;
+    }
+
+    .quick-ref-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .quick-ref-grid {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px 12px;
+      font-size: 0.8rem;
+    }
+
+    .quick-ref-level {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .quick-ref-status {
+      color: var(--text-muted);
+    }
+
+    .quick-ref-action {
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    /* ============================================
+       UTILITIES
+       ============================================ */
+    .hidden { display: none !important; }
+
+    /* Score colors */
+    .bg-0 { background: var(--sev-0); }
+    .bg-1 { background: var(--sev-1); }
+    .bg-2 { background: var(--sev-2); }
+    .bg-3 { background: var(--sev-3); }
+    .bg-4 { background: var(--sev-4); }
+    .bg-5 { background: var(--sev-5); }
+    .bg-6 { background: var(--sev-6); }
+    .bg-7 { background: var(--sev-7); }
+    .bg-8 { background: var(--sev-8); }
+    .bg-9 { background: var(--sev-9); }
+    .bg-10 { background: var(--sev-10); }
+
+    .text-0 { color: var(--sev-0); }
+    .text-1 { color: var(--sev-1); }
+    .text-2 { color: var(--sev-2); }
+    .text-3 { color: var(--sev-3); }
+    .text-4 { color: var(--sev-4); }
+    .text-5 { color: var(--sev-5); }
+    .text-6 { color: var(--sev-6); }
+    .text-7 { color: var(--sev-7); }
+    .text-8 { color: var(--sev-8); }
+    .text-9 { color: var(--sev-9); }
+    .text-10 { color: var(--sev-10); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ==========================================
+         HOME SCREEN
+         ========================================== -->
+    <div id="homeScreen" class="screen active">
+      <header class="header">
+        <div class="header-content">
+          <h1 class="header-title">Symptom Tracker</h1>
+          <p class="header-subtitle">Concussion Assessment • Ages 8–18</p>
+        </div>
+        <button class="btn-icon" onclick="showExportModal()" title="Export">📤</button>
+      </header>
+
+      <main class="home-content">
+        <div class="section-header">
+          <span class="section-icon">🎯</span>
+          <h2 class="section-title">How are you feeling?</h2>
+        </div>
+        <div id="symptomGrid" class="symptom-grid"></div>
+
+        <div class="section-header">
+          <span class="section-icon">📋</span>
+          <h2 class="section-title">Recent Entries</h2>
+        </div>
+        <div id="recentList" class="recent-list"></div>
+      </main>
+
+      <footer class="home-footer">
+        <button class="btn-small" onclick="showQuickRef()">📊 Quick Reference</button>
+        <button class="btn-small" onclick="clearAllData()">🗑️ Clear Data</button>
+      </footer>
+    </div>
+
+    <!-- ==========================================
+         DETAIL SCREEN
+         ========================================== -->
+    <div id="detailScreen" class="screen">
+      <header class="header">
+        <button class="btn-back" onclick="goHome()">←</button>
+        <div class="header-content">
+          <h1 id="detailTitle" class="header-title">Headache</h1>
+        </div>
+      </header>
+
+      <main class="detail-content">
+        <!-- Script -->
+        <div class="script-card">
+          <div class="script-badge">🗣️ Ask the child</div>
+          <p id="scriptText" class="script-text"></p>
+        </div>
+
+        <!-- Score Display -->
+        <div class="score-section">
+          <div id="scoreDisplay" class="score-display">—</div>
+          <div id="severityBadge" class="severity-badge hidden"></div>
+          <p id="scoreName" class="score-name">Select a number below</p>
+        </div>
+
+        <!-- Score Buttons -->
+        <div class="score-grid">
+          <div class="score-row">
+            <button class="score-btn bg-0" onclick="selectScore(0)">0</button>
+            <button class="score-btn bg-1" onclick="selectScore(1)">1</button>
+            <button class="score-btn bg-2" onclick="selectScore(2)">2</button>
+            <button class="score-btn bg-3" onclick="selectScore(3)">3</button>
+            <button class="score-btn bg-4" onclick="selectScore(4)">4</button>
+            <button class="score-btn bg-5" onclick="selectScore(5)">5</button>
+          </div>
+          <div class="score-row">
+            <button class="score-btn bg-6" onclick="selectScore(6)">6</button>
+            <button class="score-btn bg-7" onclick="selectScore(7)">7</button>
+            <button class="score-btn bg-8" onclick="selectScore(8)">8</button>
+            <button class="score-btn bg-9" onclick="selectScore(9)">9</button>
+            <button class="score-btn bg-10" onclick="selectScore(10)">10</button>
+          </div>
+        </div>
+
+        <!-- Definition Card -->
+        <div id="definitionCard" class="definition-card">
+          <div id="defPlaceholder" class="def-placeholder">
+            <div class="def-placeholder-icon">👆</div>
+            <p>Tap a number to see what it means</p>
+          </div>
+          <div id="defContent" class="hidden">
+            <div class="definition-header">
+              <span id="defScore" class="def-score">0</span>
+              <div class="def-meta">
+                <div id="defTitle" class="def-title">None</div>
+                <div id="defAnalogy" class="def-analogy"></div>
+              </div>
+            </div>
+            <ul id="defDescriptions" class="def-descriptions"></ul>
+          </div>
+        </div>
+
+        <!-- Follow-up Question -->
+        <div id="followupSection" class="followup-section hidden">
+          <label id="followupLabel" class="followup-label"></label>
+          <div id="followupOptions" class="followup-options"></div>
+        </div>
+
+        <!-- Notes -->
+        <div class="notes-section">
+          <label class="notes-label">📝 Notes (optional)</label>
+          <textarea 
+            id="notesInput" 
+            class="notes-input" 
+            placeholder="What makes it worse? What helps? When did it start?"
+          ></textarea>
+        </div>
+      </main>
+
+      <div class="action-bar">
+        <button class="btn btn-secondary" onclick="copySummary()">📋 Copy</button>
+        <button class="btn btn-primary" onclick="saveEntry()">💾 Save</button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         MODALS
+         ========================================== -->
+    <div id="exportModal" class="modal-overlay">
+      <div class="modal">
+        <div class="modal-icon">📤</div>
+        <h2 class="modal-title">Export Data</h2>
+        <p class="modal-text">Download all saved entries as a JSON file to share with a healthcare provider.</p>
+        <div class="modal-buttons">
+          <button class="btn btn-secondary" onclick="closeModal('exportModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="exportData()">Download</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="clearModal" class="modal-overlay">
+      <div class="modal">
+        <div class="modal-icon">⚠️</div>
+        <h2 class="modal-title">Clear All Data?</h2>
+        <p class="modal-text">This will permanently delete all saved entries. This cannot be undone.</p>
+        <div class="modal-buttons">
+          <button class="btn btn-secondary" onclick="closeModal('clearModal')">Cancel</button>
+          <button class="btn btn-primary" onclick="confirmClear()">Delete All</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="quickRefModal" class="modal-overlay">
+      <div class="modal">
+        <div class="modal-icon">📊</div>
+        <h2 class="modal-title">Quick Reference</h2>
+        <div class="quick-ref">
+          <div class="quick-ref-title">Action Guidelines</div>
+          <div class="quick-ref-grid">
+            <span class="quick-ref-level">0–2</span>
+            <span class="quick-ref-status">Functioning normally</span>
+            <span class="quick-ref-action">Monitor</span>
+            
+            <span class="quick-ref-level">3–4</span>
+            <span class="quick-ref-status">Slower but okay</span>
+            <span class="quick-ref-action">Rest breaks</span>
+            
+            <span class="quick-ref-level">5–6</span>
+            <span class="quick-ref-status">Barely functioning</span>
+            <span class="quick-ref-action">Rest, no screens</span>
+            
+            <span class="quick-ref-level">7</span>
+            <span class="quick-ref-status">Must stop</span>
+            <span class="quick-ref-action">Lie down, call doc</span>
+            
+            <span class="quick-ref-level">8–9</span>
+            <span class="quick-ref-status">Distressed</span>
+            <span class="quick-ref-action">Doctor TODAY</span>
+            
+            <span class="quick-ref-level">10</span>
+            <span class="quick-ref-status">Emergency</span>
+            <span class="quick-ref-action">ER NOW</span>
+          </div>
+        </div>
+        <div class="modal-buttons" style="margin-top: 20px;">
+          <button class="btn btn-primary" onclick="closeModal('quickRefModal')" style="flex: 1;">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+  </div>
+
+  <script>
+    /* ============================================
+       SYMPTOM DATA (V2)
+       ============================================ */
+    const SYMPTOMS = [
+      {
+        key: "headache",
+        name: "Headache",
+        emoji: "🤕",
+        prompt: "On a scale from 0 to 10, how bad is your headache?",
+        followup: {
+          question: "Where in your head do you feel it most?",
+          options: ["All over", "Front/forehead", "Sides/temples", "Back of head", "One spot", "Spreads around"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like clear air—nothing there", descriptions: ["No sensation at all.", "Brain feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like the feeling right before you sneeze—you notice something is about to happen, but nothing actually hurts yet", descriptions: ["Barely registers.", "You only feel it if you focus on it.", "Forget it 5 seconds later."] },
+          { n: 2, name: "Mild", analogy: "Like a bruise the day after you got bumped—you feel the soreness when you press it, but you forget about it when you're distracted", descriptions: ["Low-level ache, not sharp.", "Easy to ignore for long stretches.", "You can read, play video games, do homework without thinking about it."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like when you have a bruise that's starting to throb a little—you feel it especially when you move or bump it", descriptions: ["Persistent low-level ache.", "Notice it when you concentrate or move fast.", "Tolerable but definitely there."] },
+          { n: 4, name: "Clearly there", analogy: "Like pressing your knuckles hard into your temples and holding it", descriptions: ["Constant dull pressure.", "Takes effort to ignore.", "You can still do school and normal stuff, but it takes more effort or you need short breaks."] },
+          { n: 5, name: "Moderate", analogy: "Like someone has a tight grip on your skull and is slowly squeezing", descriptions: ["Real pressure now, not just ache.", "You need to stop what you're doing every 20-30 minutes.", "School is doable but distracting."] },
+          { n: 6, name: "Strong", analogy: "Like your head is in a vise that's being tightened, or a rope pulled tight around your forehead", descriptions: ["Throbbing, relentless pressure.", "You're asking to leave class or skip practice.", "Lying down is way better than sitting up."] },
+          { n: 7, name: "Very strong", analogy: "Like someone is driving a nail into your skull in slow motion—not a sudden stab, but a relentless, throbbing push", descriptions: ["Intense enough that you HAVE to stop and rest.", "Each heartbeat feels like a hammer tap inside your head.", "You can't finish homework, sports, or a full school day."] },
+          { n: 8, name: "Severe", analogy: "Like your skull is splitting open from the inside—the pressure is so intense it's threatening to burst", descriptions: ["Unbearable without complete rest.", "You CANNOT do normal things: no school, no screens, no activity.", "You might be nauseous or vomiting from the pain."] },
+          { n: 9, name: "Almost the worst", analogy: "Like that level 8 pain, but now it's constant and getting worse—even lying still doesn't help", descriptions: ["The pain isn't changing, your ability to cope is breaking down.", "You ARE crying, can barely talk.", "Feels like an emergency—you WANT to go to the hospital."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like your head is caught in a vice that's crushing it while someone simultaneously strikes it with a hammer", descriptions: ["EMERGENCY LEVEL.", "This is the worst pain you've ever experienced.", "You'd call 911 or demand immediate hospital care."] }
+        ]
+      },
+      {
+        key: "dizziness",
+        name: "Dizziness / Balance",
+        emoji: "🌀",
+        prompt: "On a scale from 0 to 10, how bad is your dizziness or balance issues?",
+        followup: {
+          question: "Which way does the dizziness feel?",
+          options: ["Room spinning", "Lightheaded", "Unsteady", "Off-balance", "Tilted", "All of above"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like standing perfectly still on solid ground—zero wobble", descriptions: ["No sensation at all.", "Balance feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like the brief moment when you stand up too fast and feel a tiny head rush", descriptions: ["Barely registers.", "You only feel it if you focus on it.", "Forget it 5 seconds later."] },
+          { n: 2, name: "Mild", analogy: "Like stepping off a boat onto a dock—you feel slightly unsteady for a moment, but you adjust", descriptions: ["Low-level unsteadiness, not disorienting.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like standing on a moving escalator that's not moving—your brain knows it should shift", descriptions: ["Persistent low-level unsteadiness.", "Notice it when you walk fast or turn your head."] },
+          { n: 4, name: "Clearly there", analogy: "Like walking on a slightly tilted floor—everything feels off and you're constantly micro-adjusting", descriptions: ["Constant mild imbalance.", "Takes effort to ignore.", "Might hold railings or walk slower."] },
+          { n: 5, name: "Moderate", analogy: "Like being on a rocking boat in calm water—the world isn't spinning fast, but it's moving", descriptions: ["Real balance disruption now.", "You need to sit down every 20-30 minutes.", "Walking feels risky."] },
+          { n: 6, name: "Strong", analogy: "Like spinning in a chair and stopping—the room isn't moving much but your eyes and inner ear disagree", descriptions: ["Persistent unsteadiness.", "Walking a straight line is noticeably harder.", "Holding onto walls for stability."] },
+          { n: 7, name: "Very strong", analogy: "Like the moment right after you get off a spinning ride—the room is still moving even though you know it's not", descriptions: ["Intense enough that you HAVE to stop and sit down.", "Walking feels dangerous; you're stumbling.", "Can't finish a normal school day."] },
+          { n: 8, name: "Severe", analogy: "Like the world is spinning in slow, sickening circles and you can't make it stop", descriptions: ["Unbearable without complete rest.", "You CANNOT walk safely; you'd fall without help.", "You might be nauseous from the spinning."] },
+          { n: 9, name: "Almost the worst", analogy: "Like that level 8 spinning, but now it's constant—even lying perfectly still doesn't stop the sensation", descriptions: ["You ARE scared, can barely talk or keep your eyes open.", "Can't move without severe nausea.", "Feels like an emergency."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like the entire world is violently spinning out of control and you feel like you're about to pass out", descriptions: ["EMERGENCY LEVEL.", "This is the worst dizziness you've ever experienced.", "Possible loss of consciousness."] }
+        ]
+      },
+      {
+        key: "fog",
+        name: "Brain Fog",
+        emoji: "🧠",
+        prompt: "On a scale from 0 to 10, how bad is your fogginess or brain fog?",
+        followup: {
+          question: "What's hardest right now?",
+          options: ["Remembering", "Finding words", "Concentrating", "Learning new info", "Understanding", "All of above"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like a clear sunny day—your thoughts are sharp and bright", descriptions: ["No sensation at all.", "Brain feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like the moment right after you wake up—you're thinking slightly slower, but you snap into focus quickly", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like looking through slightly dirty glasses—everything is there, but it takes a half-second longer to see clearly", descriptions: ["Low-level slowed thinking.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like your brain is running at 80% speed instead of 100%", descriptions: ["Persistent low-level sluggishness.", "Notice it when you try to recall something quickly."] },
+          { n: 4, name: "Clearly there", analogy: "Like trying to think underwater—your thoughts are there, but moving slowly through resistance", descriptions: ["Constant mental sluggishness.", "Takes effort to ignore.", "You might re-read sentences."] },
+          { n: 5, name: "Moderate", analogy: "Like waking up from a nap confused—you KNOW what you're doing, but everything takes twice as long", descriptions: ["Real cognitive slowdown now.", "Homework takes twice as long.", "Reading is hard; you forget what you just read."] },
+          { n: 6, name: "Strong", analogy: "Like the grogginess from sleep medication hasn't worn off yet—you understand but your brain feels heavy", descriptions: ["Persistent mental fog.", "Following instructions is hard.", "School feels impossible."] },
+          { n: 7, name: "Very strong", analogy: "Like your brain is operating through thick soup—you can barely retrieve basic information", descriptions: ["Intense enough that you HAVE to stop and rest.", "Thinking is painful effort.", "Even simple tasks are exhausting."] },
+          { n: 8, name: "Severe", analogy: "Like your brain is wrapped in cotton and won't wake up—you're confused about basic things", descriptions: ["Unbearable without complete rest.", "You're confused about time, dates, or what happened.", "Can't hold new information."] },
+          { n: 9, name: "Almost the worst", analogy: "Like your brain is shutting down and you can't remember basic information", descriptions: ["You ARE confused, can barely have a conversation.", "Might not remember recent events or names.", "Feels like an emergency."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like you can't think clearly at all—you don't know where you are or what's happening", descriptions: ["EMERGENCY LEVEL.", "Severe confusion/delirium.", "Can't communicate clearly."] }
+        ]
+      },
+      {
+        key: "nausea",
+        name: "Nausea",
+        emoji: "🤢",
+        prompt: "On a scale from 0 to 10, how bad is your nausea?",
+        followup: {
+          question: "Have you actually vomited?",
+          options: ["No, just nauseous", "Once", "Twice", "3+ times", "Can't stop"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like a normal day—your stomach feels calm and happy", descriptions: ["No sensation at all.", "Stomach feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like the feeling right before you smell something a little weird", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like smelling something slightly off but not bad—your stomach tightens for a second", descriptions: ["Low-level queasiness.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like the moment before you eat something rich—your stomach is slightly uneasy", descriptions: ["Persistent low-level queasiness.", "Notice it when you eat greasy food."] },
+          { n: 4, name: "Clearly there", analogy: "Like riding in a car on a twisty road—your stomach is uncomfortable", descriptions: ["Constant mild nausea.", "Takes effort to ignore.", "Smaller portions feel better."] },
+          { n: 5, name: "Moderate", analogy: "Like the queasy feeling when you've eaten too much—your stomach is unhappy", descriptions: ["Real nausea now.", "Only want crackers or bland foods.", "You feel like you might throw up."] },
+          { n: 6, name: "Strong", analogy: "Like the moment right after you smell something genuinely gross—you feel like you might gag", descriptions: ["Persistent nausea.", "Most foods sound gross.", "Moving makes it worse."] },
+          { n: 7, name: "Very strong", analogy: "Like you're on a spinning ride and your stomach is fighting back—you're certain you're about to throw up", descriptions: ["Intense enough that you HAVE to stop and rest.", "Can't eat anything; even water feels risky."] },
+          { n: 8, name: "Severe", analogy: "Like you've eaten something poisoned—your body is rejecting everything", descriptions: ["Unbearable without complete rest.", "You've vomited once or multiple times.", "Only sipping water."] },
+          { n: 9, name: "Almost the worst", analogy: "Like that level 8 sickness but now you can't stop vomiting", descriptions: ["You ARE panicked, can barely speak.", "Can't keep even sips of water down.", "Feeling dizzy from dehydration."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like you're violently ill and can't stop vomiting—severe dehydration", descriptions: ["EMERGENCY LEVEL.", "Constant vomiting.", "Possible hospitalization needed."] }
+        ]
+      },
+      {
+        key: "light",
+        name: "Light Sensitivity",
+        emoji: "👁️",
+        prompt: "On a scale from 0 to 10, how bad is your light sensitivity?",
+        followup: {
+          question: "What type of light bothers you most?",
+          options: ["Sunlight", "Fluorescent", "Screens", "All artificial", "All light equally"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like a normal day—light doesn't bother you at all", descriptions: ["No sensation at all.", "Light feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like stepping from a dark hallway into bright sunlight—you notice, then adjust", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like sunglasses feel slightly good on a sunny day, but you don't need them", descriptions: ["Low-level brightness sensitivity.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like classroom fluorescent lights are slightly too bright—you notice but push through", descriptions: ["Persistent low-level sensitivity.", "Makes you slightly squint."] },
+          { n: 4, name: "Clearly there", analogy: "Like every light source is a tiny bit brighter than it should be", descriptions: ["Constant mild light sensitivity.", "Takes effort to ignore.", "You might dim your phone screen."] },
+          { n: 5, name: "Moderate", analogy: "Like wearing sunglasses that are just slightly too dark for indoors", descriptions: ["Real light sensitivity now.", "Natural sunlight feels uncomfortably bright.", "You want to squint or look away."] },
+          { n: 6, name: "Strong", analogy: "Like coming out of a dark movie theater into daylight—the brightness is uncomfortable", descriptions: ["Persistent light sensitivity.", "Screens are painful.", "You prefer lights off."] },
+          { n: 7, name: "Very strong", analogy: "Like staring directly into a bright lamp—the light physically hurts your eyes and head", descriptions: ["Intense enough that you HAVE to minimize light.", "Classroom lights feel like they're stabbing your eyes."] },
+          { n: 8, name: "Severe", analogy: "Like your eyes are hypersensitive and even dim light causes pain", descriptions: ["Unbearable without complete darkness.", "Even dim light causes eye/head pain."] },
+          { n: 9, name: "Almost the worst", analogy: "Like even minimal light (like a nightlight) is unbearable", descriptions: ["You ARE distressed in any lit environment.", "Even closing your eyes with light nearby causes pain."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like any amount of light causes severe eye and head pain", descriptions: ["EMERGENCY LEVEL.", "Any light causes severe pain.", "Can't open your eyes."] }
+        ]
+      },
+      {
+        key: "noise",
+        name: "Noise Sensitivity",
+        emoji: "👂",
+        prompt: "On a scale from 0 to 10, how bad is your noise sensitivity?",
+        followup: {
+          question: "What type of sound bothers you most?",
+          options: ["High-pitched", "Loud sudden", "Voices", "Background noise", "All sounds equally"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like a normal day—sound doesn't bother you at all", descriptions: ["No sensation at all.", "Sound feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like hearing a door close gently when you weren't expecting it", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like sitting next to someone chewing gum—slightly annoying if you pay attention", descriptions: ["Low-level sound sensitivity.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like background music in a store—it's there and slightly irritating", descriptions: ["Persistent low-level sensitivity.", "Makes you want things slightly quieter."] },
+          { n: 4, name: "Clearly there", analogy: "Like sitting next to someone talking loudly on a phone—the sound is too much", descriptions: ["Constant mild sensitivity.", "Takes effort to ignore.", "You want people to talk quieter."] },
+          { n: 5, name: "Moderate", analogy: "Like everyone around you is talking slightly too loud", descriptions: ["Real noise sensitivity now.", "Normal conversation volume feels like shouting."] },
+          { n: 6, name: "Strong", analogy: "Like you're in a crowded, noisy restaurant and everything is too loud", descriptions: ["Persistent noise sensitivity.", "Team huddles feel unbearable.", "You prefer quiet places."] },
+          { n: 7, name: "Very strong", analogy: "Like someone is constantly talking loudly next to your ear—the noise physically bothers you", descriptions: ["Intense enough that you HAVE to minimize noise.", "Normal talking sounds like shouting."] },
+          { n: 8, name: "Severe", analogy: "Like someone is constantly shouting in your ear—normal sounds hurt", descriptions: ["Unbearable without complete silence.", "Even normal talking causes discomfort."] },
+          { n: 9, name: "Almost the worst", analogy: "Like even minimal sounds (whispers, fridge hum) cause discomfort", descriptions: ["You ARE distressed in any sound environment.", "Even quiet sounds cause pain or panic."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like any sound—even whispers—causes severe distress and pain", descriptions: ["EMERGENCY LEVEL.", "Any sound causes severe distress.", "Can't tolerate even quiet environments."] }
+        ]
+      },
+      {
+        key: "concentration",
+        name: "Concentration",
+        emoji: "📚",
+        prompt: "On a scale from 0 to 10, how bad are your concentration or focus problems?",
+        followup: {
+          question: "What's hardest to focus on?",
+          options: ["Reading", "Listening", "Conversations", "Complex tasks", "Everything equally"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like your brain is a laser—sharp, focused, everything crystal clear", descriptions: ["No sensation at all.", "Focus feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like your laser beam flickers for a second then comes back", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like your focus is 95% sharp instead of 100%", descriptions: ["Low-level focus difficulty.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like there's a tiny distraction in the corner of your mind", descriptions: ["Persistent low-level focus issues.", "Notice it on hard tasks."] },
+          { n: 4, name: "Clearly there", analogy: "Like your brain is running through a mild haze—you can focus but it takes more effort", descriptions: ["Constant mild focus difficulty.", "Takes effort to ignore.", "You might re-read passages."] },
+          { n: 5, name: "Moderate", analogy: "Like trying to focus while slightly tired—you CAN do the task, but you fight harder", descriptions: ["Real concentration difficulty now.", "Homework takes significantly longer.", "You zone out mid-page."] },
+          { n: 6, name: "Strong", analogy: "Like trying to focus underwater—your thoughts move slowly and you lose the thread", descriptions: ["Persistent concentration difficulty.", "Following instructions requires intense effort."] },
+          { n: 7, name: "Very strong", analogy: "Like your brain keeps getting hijacked—you can't hold onto tasks for more than a few minutes", descriptions: ["Intense enough that you HAVE to stop.", "Concentration feels like painful effort."] },
+          { n: 8, name: "Severe", analogy: "Like your brain won't turn on—you can't think long enough to complete a sentence", descriptions: ["Unbearable without complete rest.", "You keep losing track of what you were doing."] },
+          { n: 9, name: "Almost the worst", analogy: "Like you can't hold a conversation or remember what someone just said", descriptions: ["You ARE frustrated, can barely communicate.", "Might not remember what was said seconds ago."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like you can't focus on anything at all—your brain won't stay on one thought", descriptions: ["EMERGENCY LEVEL.", "Complete inability to focus.", "Can't follow basic instructions."] }
+        ]
+      },
+      {
+        key: "fatigue",
+        name: "Fatigue",
+        emoji: "😴",
+        prompt: "On a scale from 0 to 10, how bad is your fatigue or tiredness?",
+        followup: {
+          question: "When do you feel most tired?",
+          options: ["All day", "After activity", "Afternoons", "By evening", "When you wake up"]
+        },
+        levels: [
+          { n: 0, name: "None", analogy: "Like your battery is fully charged—you have tons of energy", descriptions: ["No sensation at all.", "Energy feels completely normal."] },
+          { n: 1, name: "Just noticeable", analogy: "Like your battery dropped from 100% to 98%—you barely notice", descriptions: ["Barely registers.", "You only feel it if you focus on it."] },
+          { n: 2, name: "Mild", analogy: "Like you're slightly more tired than normal—you could take a nap but don't need to", descriptions: ["Low-level tiredness.", "Easy to ignore for long stretches."] },
+          { n: 3, name: "Mild but annoying", analogy: "Like you have a little less energy than usual—you notice you're moving slower", descriptions: ["Persistent low-level tiredness.", "Notice it during sports or activities."] },
+          { n: 4, name: "Clearly there", analogy: "Like your battery is at 80% when it should be 100%", descriptions: ["Constant mild tiredness.", "Takes effort to ignore.", "You want more rest than usual."] },
+          { n: 5, name: "Moderate", analogy: "Like you ran a hard practice yesterday and your legs are still tired", descriptions: ["Real fatigue now.", "You need rest breaks every 20-30 minutes.", "Activities feel harder."] },
+          { n: 6, name: "Strong", analogy: "Like you haven't slept in a day—you're functioning but everything is exhausting", descriptions: ["Persistent fatigue.", "Normal activities feel like moving through mud."] },
+          { n: 7, name: "Very strong", analogy: "Like you're running on fumes—you can barely get through a school day", descriptions: ["Intense enough that you HAVE to rest.", "Everything feels exhausting.", "Fighting to stay awake."] },
+          { n: 8, name: "Severe", analogy: "Like you could sleep for 24 hours straight and still be tired", descriptions: ["Unbearable without massive rest.", "Sleeping 14+ hours and still exhausted."] },
+          { n: 9, name: "Almost the worst", analogy: "Like you're falling asleep sitting up and can't stay awake even when trying", descriptions: ["Your body is completely shutting down.", "Struggling to stay conscious."] },
+          { n: 10, name: "Worst imaginable", analogy: "Like complete unconsciousness—you literally cannot stay awake", descriptions: ["EMERGENCY LEVEL.", "Severe fatigue/inability to stay conscious.", "Barely responsive."] }
+        ]
+      }
+    ];
+
+    /* ============================================
+       STATE
+       ============================================ */
+    let currentSymptom = null;
+    let selectedScore = null;
+    let selectedFollowup = null;
+    const STORAGE_KEY = 'concussion_tracker_v2';
+
+    /* ============================================
+       INIT
+       ============================================ */
+    document.addEventListener('DOMContentLoaded', () => {
+      renderSymptomGrid();
+      renderRecentEntries();
+    });
+
+    /* ============================================
+       RENDERING
+       ============================================ */
+    function renderSymptomGrid() {
+      const grid = document.getElementById('symptomGrid');
+      const entries = getEntries();
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      grid.innerHTML = SYMPTOMS.map(s => {
+        const hasToday = entries.some(e => e.symptom === s.key && new Date(e.timestamp) >= todayStart);
+        return `
+          <button class="symptom-card ${hasToday ? 'has-entry' : ''}" onclick="openSymptom('${s.key}')">
+            <span class="symptom-emoji">${s.emoji}</span>
+            <span class="symptom-label">${s.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderRecentEntries() {
+      const list = document.getElementById('recentList');
+      const entries = getEntries().slice(0, 8);
+
+      if (entries.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <p class="empty-text">No entries yet.<br>Tap a symptom above to start tracking.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = entries.map(e => {
+        const s = SYMPTOMS.find(sym => sym.key === e.symptom);
+        return `
+          <div class="recent-entry">
+            <span class="recent-emoji">${s?.emoji || '❓'}</span>
+            <div class="recent-info">
+              <div class="recent-symptom">${s?.name || e.symptom}</div>
+              <div class="recent-time">${formatTime(e.timestamp)}</div>
+            </div>
+            <span class="recent-score bg-${e.score}">${e.score}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDefinition(score) {
+      const level = currentSymptom.levels.find(l => l.n === score);
+      if (!level) return;
+
+      document.getElementById('defPlaceholder').classList.add('hidden');
+      document.getElementById('defContent').classList.remove('hidden');
+
+      document.getElementById('defScore').textContent = score;
+      document.getElementById('defScore').className = `def-score text-${score}`;
+      document.getElementById('defTitle').textContent = level.name;
+      document.getElementById('defAnalogy').textContent = level.analogy;
+      document.getElementById('defDescriptions').innerHTML = 
+        level.descriptions.map(d => `<li>${d}</li>`).join('');
+    }
+
+    function renderFollowup() {
+      const section = document.getElementById('followupSection');
+      const fu = currentSymptom.followup;
+      if (!fu) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      document.getElementById('followupLabel').textContent = fu.question;
+      document.getElementById('followupOptions').innerHTML = fu.options.map(opt => 
+        `<button class="followup-btn ${selectedFollowup === opt ? 'selected' : ''}" onclick="selectFollowup('${opt}')">${opt}</button>`
+      ).join('');
+    }
+
+    /* ============================================
+       NAVIGATION
+       ============================================ */
+    function openSymptom(key) {
+      currentSymptom = SYMPTOMS.find(s => s.key === key);
+      if (!currentSymptom) return;
+
+      selectedScore = null;
+      selectedFollowup = null;
+
+      document.getElementById('detailTitle').textContent = `${currentSymptom.name} ${currentSymptom.emoji}`;
+      document.getElementById('scriptText').textContent = currentSymptom.prompt;
+      
+      // Reset UI
+      document.getElementById('scoreDisplay').textContent = '—';
+      document.getElementById('scoreDisplay').className = 'score-display';
+      document.getElementById('severityBadge').classList.add('hidden');
+      document.getElementById('scoreName').textContent = 'Select a number below';
+      document.getElementById('defPlaceholder').classList.remove('hidden');
+      document.getElementById('defContent').classList.add('hidden');
+      document.getElementById('notesInput').value = '';
+      
+      document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('selected'));
+      
+      renderFollowup();
+
+      document.getElementById('homeScreen').classList.remove('active');
+      document.getElementById('detailScreen').classList.add('active');
+    }
+
+    function goHome() {
+      document.getElementById('detailScreen').classList.remove('active');
+      document.getElementById('homeScreen').classList.add('active');
+      renderSymptomGrid();
+      renderRecentEntries();
+    }
+
+    /* ============================================
+       SCORE SELECTION
+       ============================================ */
+    function selectScore(score) {
+      selectedScore = score;
+      
+      document.getElementById('scoreDisplay').textContent = score;
+      document.getElementById('scoreDisplay').className = `score-display text-${score}`;
+      
+      const level = currentSymptom.levels.find(l => l.n === score);
+      document.getElementById('scoreName').textContent = level?.name || '';
+      
+      const badge = document.getElementById('severityBadge');
+      badge.classList.remove('hidden');
+      badge.className = `severity-badge bg-${score}`;
+      badge.textContent = getSeverityLabel(score);
+      
+      document.querySelectorAll('.score-btn').forEach((btn, i) => {
+        btn.classList.toggle('selected', i === score);
+      });
+      
+      renderDefinition(score);
+    }
+
+    function selectFollowup(opt) {
+      selectedFollowup = opt;
+      renderFollowup();
+    }
+
+    function getSeverityLabel(score) {
+      if (score === 0) return 'None';
+      if (score <= 2) return 'Low';
+      if (score <= 4) return 'Mild';
+      if (score <= 6) return 'Moderate';
+      if (score <= 8) return 'High';
+      return 'Critical';
+    }
+
+    /* ============================================
+       ACTIONS
+       ============================================ */
+    function saveEntry() {
+      if (selectedScore === null) {
+        showToast('Please select a score first');
+        return;
+      }
+
+      const level = currentSymptom.levels.find(l => l.n === selectedScore);
+      const entry = {
+        id: Date.now(),
+        timestamp: new Date().toISOString(),
+        symptom: currentSymptom.key,
+        symptomName: currentSymptom.name,
+        score: selectedScore,
+        scoreName: level?.name || '',
+        analogy: level?.analogy || '',
+        followup: selectedFollowup,
+        followupQuestion: currentSymptom.followup?.question || '',
+        notes: document.getElementById('notesInput').value.trim()
+      };
+
+      const entries = getEntries();
+      entries.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+
+      showToast('Entry saved! ✓');
+      setTimeout(goHome, 800);
+    }
+
+    function copySummary() {
+      if (selectedScore === null) {
+        showToast('Please select a score first');
+        return;
+      }
+
+      const level = currentSymptom.levels.find(l => l.n === selectedScore);
+      const notes = document.getElementById('notesInput').value.trim();
+      const now = new Date();
+      
+      let summary = `📋 CONCUSSION SYMPTOM REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📅 ${now.toLocaleDateString()} at ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+
+${currentSymptom.emoji} ${currentSymptom.name}
+Score: ${selectedScore}/10 — ${level?.name || ''}
+Severity: ${getSeverityLabel(selectedScore)}
+
+💭 Feels like:
+"${level?.analogy || ''}"
+
+📋 Signs at this level:
+${level?.descriptions.map(d => `• ${d}`).join('\n') || ''}`;
+
+      if (selectedFollowup) {
+        summary += `\n\n❓ ${currentSymptom.followup?.question || 'Details'}\n→ ${selectedFollowup}`;
+      }
+
+      if (notes) {
+        summary += `\n\n📝 Notes:\n${notes}`;
+      }
+
+      summary += `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Concussion Symptom Tracker v2`;
+
+      navigator.clipboard.writeText(summary).then(() => {
+        showToast('Copied to clipboard! 📋');
+      }).catch(() => {
+        showToast('Could not copy');
+      });
+    }
+
+    function getEntries() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    /* ============================================
+       MODALS
+       ============================================ */
+    function showExportModal() {
+      document.getElementById('exportModal').classList.add('active');
+    }
+
+    function showQuickRef() {
+      document.getElementById('quickRefModal').classList.add('active');
+    }
+
+    function clearAllData() {
+      document.getElementById('clearModal').classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function exportData() {
+      const entries = getEntries();
+      if (entries.length === 0) {
+        showToast('No data to export');
+        closeModal('exportModal');
+        return;
+      }
+
+      const data = {
+        exportDate: new Date().toISOString(),
+        version: '2.0',
+        totalEntries: entries.length,
+        entries
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `concussion-symptoms-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Data exported! 📥');
+      closeModal('exportModal');
+    }
+
+    function confirmClear() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderSymptomGrid();
+      renderRecentEntries();
+      closeModal('clearModal');
+      showToast('All data cleared');
+    }
+
+    /* ============================================
+       UTILITIES
+       ============================================ */
+    function formatTime(iso) {
+      const d = new Date(iso);
+      const now = new Date();
+      const diff = now - d;
+      const mins = Math.floor(diff / 60000);
+      const hrs = Math.floor(diff / 3600000);
+      const days = Math.floor(diff / 86400000);
+
+      if (mins < 1) return 'Just now';
+      if (mins < 60) return `${mins}m ago`;
+      if (hrs < 24) return `${hrs}h ago`;
+      if (days === 1) return 'Yesterday';
+      if (days < 7) return `${days}d ago`;
+      return d.toLocaleDateString();
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }
+  </script>
+</body>
+</html>
